@@ -87,8 +87,8 @@ namespace {
     auto currentRotation = Vector2(0, 0);
     auto deltaRotate = Vector2(0, 0);
 
-    float speed = 0.00625f;
-    float angularSpeed = 0.0005f;
+    float speed = 0.125f;
+    float angularSpeed = 0.00390625f;
     bool isFreecam = false;
 
     void RotateVector(Vector3* v, const Vector2 r) {
