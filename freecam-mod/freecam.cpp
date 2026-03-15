@@ -13,6 +13,12 @@ namespace {
         void* cameraYawAddr = nullptr;
         void* cameraPitchAddr = nullptr;
 
+        void* cameraSetXYOpAddr = nullptr;
+        void* cameraSetZOpAddr = nullptr;
+
+        char* cameraSetXYOpOriginalBytes = nullptr;
+        char* cameraSetZOpOriginalBytes = nullptr;
+
         auto LoadMemoryAddresses() -> bool {
             HMODULE h_module = GetModuleHandleA("mio.exe");
             if (!h_module) {
@@ -25,6 +31,13 @@ namespace {
             cameraPosAddr2 = reinterpret_cast<void*>(base_addr + 0x1114464); // NOLINT(performance-no-int-to-ptr)
             cameraYawAddr = reinterpret_cast<void*>(base_addr + 0x1114480); // NOLINT(performance-no-int-to-ptr)
             cameraPitchAddr = reinterpret_cast<void*>(base_addr + 0x111447C); // NOLINT(performance-no-int-to-ptr)
+
+            cameraSetXYOpAddr = reinterpret_cast<void*>(base_addr + 0x00B1283D); // NOLINT(performance-no-int-to-ptr)
+            cameraSetZOpAddr = reinterpret_cast<void*>(base_addr + 0x00B12845); // NOLINT(performance-no-int-to-ptr)
+            cameraSetXYOpOriginalBytes = new char[8];
+            cameraSetZOpOriginalBytes = new char[9];
+            ModAPI::Util::ReadMemory(cameraSetXYOpAddr, cameraSetXYOpOriginalBytes, 8);
+            ModAPI::Util::ReadMemory(cameraSetZOpAddr, cameraSetZOpOriginalBytes, 9);
             return true;
         }
     }
@@ -54,6 +67,17 @@ namespace {
             const auto pitchPtr = Addresses::cameraPitchAddr;
             ModAPI::Util::WriteMemoryTyped(yawPtr, rot.x);
             ModAPI::Util::WriteMemoryTyped(pitchPtr, rot.y);
+        }
+
+        void DisableVanillaCameraMovement() {
+            // Disable vanilla camera movement by NOPing the instructions that set the camera position each frame, we'll handle it ourselves in the mod tick
+            ModAPI::Util::NopBytes(Addresses::cameraSetXYOpAddr, 8);
+            ModAPI::Util::NopBytes(Addresses::cameraSetZOpAddr, 9);
+        }
+
+        void RestoreVanillaCameraMovement() {
+            ModAPI::Util::WriteMemory(Addresses::cameraSetXYOpAddr, Addresses::cameraSetXYOpOriginalBytes, 8);
+            ModAPI::Util::WriteMemory(Addresses::cameraSetZOpAddr, Addresses::cameraSetZOpOriginalBytes, 9);
         }
     }
 
@@ -197,6 +221,12 @@ DWORD WINAPI Freecam(LPVOID) {
         // Toggle freecam
         if (Input::toggleFreecam->active()) {
             isFreecam = !isFreecam;
+            if (isFreecam) {
+                Camera::DisableVanillaCameraMovement();
+            }
+            else {
+                Camera::RestoreVanillaCameraMovement();
+            }
 
             LogMessage("Freecam {}", isFreecam ? "enabled." : "disabled.");
             lastLocation = currentLocation;
