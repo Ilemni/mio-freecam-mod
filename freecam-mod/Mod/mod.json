@@ -1,0 +1,8 @@
+{
+    "id": "io.github.ilemni.mio-freecam-mod",
+    "name": "Freecam Mod",
+    "main": "freecam-mod.dll",
+    "dependencies": [
+        "io.github.mio-modding.mio-modding-api"
+    ]
+}
